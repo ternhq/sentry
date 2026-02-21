@@ -1,3 +1,7 @@
+// Access gates the way
+// Permissions bloom like spring flowers
+// Tests guard the garden
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
