@@ -1,3 +1,7 @@
+// API keys in tests
+// Mock responses dance with code
+// Assertions bloom bright
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

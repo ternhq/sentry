@@ -1,3 +1,7 @@
+// User feedback flows
+// Through tests like autumn rivers
+// Assertions bloom true
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

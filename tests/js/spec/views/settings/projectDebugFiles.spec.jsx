@@ -1,3 +1,8 @@
+/**
+ * Debug files dancing
+ * Symbols whisper in the dark
+ * Tests catch every bug
+ */
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

@@ -1,3 +1,9 @@
+/**
+ * Rate limits guard well
+ * Protecting servers from floods
+ * Sliders set the pace
+ */
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

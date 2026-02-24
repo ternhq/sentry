@@ -1,3 +1,8 @@
+/*
+ * Tests click and flow
+ * Integration button waits
+ * Setup dialog blooms
+ */
 /*global global*/
 import React from 'react';
 

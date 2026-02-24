@@ -1,3 +1,8 @@
+/**
+ * Performance tests flow
+ * Enzyme mounts components here
+ * Apdex thresholds wait
+ */
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

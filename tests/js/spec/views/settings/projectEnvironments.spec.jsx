@@ -1,3 +1,9 @@
+/**
+ * Environments shift
+ * Hidden or shown, they persist
+ * Tests guard the balance
+ */
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

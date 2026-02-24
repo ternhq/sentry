@@ -1,3 +1,7 @@
+// Breadcrumbs guide home
+// Organizations switch with ease
+// Tests keep watch, always
+
 import React from 'react';
 import {browserHistory} from 'react-router';
 

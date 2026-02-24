@@ -1,3 +1,7 @@
+// Project keys dance
+// Through tests of mount and unmount
+// Assertions hold true
+
 import React from 'react';
 import PropTypes from 'prop-types';
 

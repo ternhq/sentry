@@ -1,3 +1,7 @@
+// Settings form tests
+// Validating org changes flow
+// Enzyme mounts all
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
