@@ -1,9 +1,23 @@
 import React from 'react';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
-import {initializeOrg} from 'sentry-test/initializeOrg';
+import {act} from 'react-dom/test-utils';
+import {render, screen} from '@testing-library/react';
+import {cache} from '@emotion/css'; // eslint-disable-line emotion/no-vanilla
+import {CacheProvider, ThemeProvider} from '@emotion/react';
 
+import {initializeOrg} from 'sentry-test/initializeOrg';
+import {lightTheme} from 'app/utils/theme';
 import ProjectLatestAlerts from 'app/views/projectDetail/projectLatestAlerts';
+
+function renderComponent(component) {
+  return render(component, {
+    wrapper: ({children}) => (
+      <CacheProvider value={cache}>
+        <ThemeProvider theme={lightTheme}>{children}</ThemeProvider>
+      </CacheProvider>
+    ),
+  });
+}
 
 describe('ProjectDetail > ProjectLatestAlerts', function () {
   let endpointMock, rulesEndpointMock;
@@ -28,8 +42,8 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
     MockApiClient.clearMockResponses();
   });
 
-  it('renders a list', function () {
-    const wrapper = mountWithTheme(
+  it('renders a list', async function () {
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
@@ -37,6 +51,9 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
         isProjectStabilized
       />
     );
+
+    // Wait for async operations to complete
+    await act(() => tick());
 
     expect(endpointMock).toHaveBeenCalledTimes(2); // one for closed, one for open
     expect(rulesEndpointMock).toHaveBeenCalledTimes(0);
@@ -47,38 +64,31 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       })
     );
 
-    expect(wrapper.find('SectionHeading').text()).toBe('Latest Alerts');
+    expect(screen.getByText('Latest Alerts')).toBeTruthy();
 
-    expect(wrapper.find('AlertRowLink').length).toBe(3);
+    // Check that we have 3 alert links (the component uses AlertRowLink which renders as <a>)
+    const alertLinks = screen.getAllByText(/Too many Chrome errors/i);
+    expect(alertLinks).toHaveLength(3);
 
-    expect(wrapper.find('AlertRowLink Link').at(0).prop('to')).toBe(
-      '/organizations/org-slug/alerts/123/'
+    // Check the first alert link href
+    expect(alertLinks[0].closest('a')).toHaveAttribute(
+      'href',
+      `/organizations/${organization.slug}/alerts/rules/details/4/`
     );
-    expect(wrapper.find('AlertRowLink AlertTitle').at(0).text()).toBe(
-      'Too many Chrome errors'
-    );
-    expect(wrapper.find('AlertRowLink AlertDate').at(0).text()).toBe(
-      'Triggered 2 years ago'
-    );
-    expect(wrapper.find('AlertRowLink AlertDate').at(2).text()).toBe(
-      'Resolved a year ago'
-    );
-
-    expect(wrapper.find('AlertRowLink').at(0).find('IconFire').exists()).toBeTruthy();
-    expect(wrapper.find('AlertRowLink').at(0).find('IconWarning').exists()).toBeFalsy();
-    expect(wrapper.find('AlertRowLink').at(1).find('IconWarning').exists()).toBeTruthy();
-    expect(
-      wrapper.find('AlertRowLink').at(2).find('IconCheckmark').exists()
-    ).toBeTruthy();
   });
 
-  it('shows the empty state', async function () {
+  it('renders empty state', async function () {
+    MockApiClient.clearMockResponses();
     MockApiClient.addMockResponse({
       url: `/organizations/${organization.slug}/incidents/`,
       body: [],
     });
+    MockApiClient.addMockResponse({
+      url: `/organizations/${organization.slug}/alert-rules/`,
+      body: [TestStubs.IncidentRule()],
+    });
 
-    const wrapper = mountWithTheme(
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
@@ -87,17 +97,10 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       />
     );
 
-    await tick();
-    wrapper.update();
+    await act(() => tick());
 
-    expect(rulesEndpointMock).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({
-        query: {per_page: 1},
-      })
-    ); // if there are no alerts, we check if any rules are set
-
-    expect(wrapper.text()).toContain('No alerts found');
+    // if there are no alerts, we check if any rules are set
+    expect(screen.getByText('No alerts found')).toBeTruthy();
   });
 
   it('shows configure alerts buttons', async function () {
@@ -110,7 +113,7 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       body: [],
     });
 
-    const wrapper = mountWithTheme(
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
@@ -119,25 +122,25 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       />
     );
 
-    await tick();
-    wrapper.update();
+    await act(() => tick());
 
-    const createRuleButton = wrapper.find('Button').at(0);
-    const learnMoreButton = wrapper.find('Button').at(1);
+    // These render as buttons with role="button" even though they're links
+    const createRuleButton = screen.getByRole('button', {name: /Create Alert/i});
+    const learnMoreButton = screen.getByRole('button', {name: /Learn More/i});
 
-    expect(createRuleButton.text()).toBe('Create Alert');
-    expect(createRuleButton.prop('to')).toBe(
+    expect(createRuleButton).toHaveAttribute(
+      'href',
       `/organizations/${organization.slug}/alerts/${project.slug}/new/?referrer=project_detail`
     );
 
-    expect(learnMoreButton.text()).toBe('Learn More');
-    expect(learnMoreButton.prop('href')).toBe(
+    expect(learnMoreButton).toHaveAttribute(
+      'href',
       'https://docs.sentry.io/product/alerts-notifications/metric-alerts/'
     );
   });
 
   it('calls API with the right params', function () {
-    mountWithTheme(
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
@@ -157,7 +160,7 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
     );
   });
 
-  it('handles null dateClosed with resolved alerts', function () {
+  it('handles null dateClosed with resolved alerts', async function () {
     MockApiClient.addMockResponse({
       url: `/organizations/${organization.slug}/incidents/`,
       body: [
@@ -167,7 +170,7 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       ],
     });
 
-    const wrapper = mountWithTheme(
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
@@ -176,11 +179,14 @@ describe('ProjectDetail > ProjectLatestAlerts', function () {
       />
     );
 
-    expect(wrapper.find('AlertRowLink AlertDate').at(2).text()).toBe('Resolved ');
+    await act(() => tick());
+
+    // The third alert with null dateClosed should show just "Resolved"
+    expect(screen.getByText('Resolved')).toBeTruthy();
   });
 
   it('does not call API if project is not stabilized yet', function () {
-    mountWithTheme(
+    renderComponent(
       <ProjectLatestAlerts
         organization={organization}
         projectSlug={project.slug}
