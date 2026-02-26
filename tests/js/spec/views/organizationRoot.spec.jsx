@@ -1,3 +1,7 @@
+// Tests mount and fade
+// Organization roots grow deep
+// Routes remember paths
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
