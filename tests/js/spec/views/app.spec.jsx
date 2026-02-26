@@ -1,3 +1,7 @@
+// Tests bloom like spring flowers
+// Newsletter consent checked here
+// Green builds bring us joy
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
