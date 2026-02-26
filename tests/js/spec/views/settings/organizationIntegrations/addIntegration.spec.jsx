@@ -1,3 +1,7 @@
+// Integration flows
+// Dialog opens, data streams in
+// Tests verify all
+
 /*global global*/
 import React from 'react';
 

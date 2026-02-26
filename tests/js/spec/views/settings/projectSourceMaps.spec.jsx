@@ -1,3 +1,7 @@
+// Source maps unfold
+// Debugging paths revealed clear
+// Errors traced to roots
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

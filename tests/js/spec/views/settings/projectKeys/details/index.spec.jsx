@@ -1,3 +1,7 @@
+// Project keys flow
+// Through settings like water streams
+// Tests guard the passage
+
 import React from 'react';
 import PropTypes from 'prop-types';
 

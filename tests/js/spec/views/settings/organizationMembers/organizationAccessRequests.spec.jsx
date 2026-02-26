@@ -1,3 +1,8 @@
+/**
+ * Access requests wait
+ * Pending approval or not
+ * Teams grow, members join
+ */
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

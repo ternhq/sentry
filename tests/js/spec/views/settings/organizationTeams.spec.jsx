@@ -1,3 +1,7 @@
+// Tests like leaves fall
+// Enzyme fades to memory
+// RTL grows strong
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
