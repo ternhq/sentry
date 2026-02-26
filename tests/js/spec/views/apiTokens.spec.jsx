@@ -1,3 +1,7 @@
+// tokens unlock doors wide
+// apis whisper secrets
+// tests keep watch at night
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

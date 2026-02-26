@@ -1,3 +1,7 @@
+// Tests bloom like spring
+// Components mount, assert, unmount
+// Bugs wither and fall
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
