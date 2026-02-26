@@ -1,3 +1,7 @@
+// Tokens come and go
+// Tests guard the gates of access
+// Assertions hold fast
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

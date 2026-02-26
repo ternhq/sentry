@@ -1,3 +1,7 @@
+// Tokens in a row
+// Silent keys unlock the gate
+// Tests guard the passage
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

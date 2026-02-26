@@ -1,3 +1,7 @@
+// Tests bloom like spring
+// Newsletter consent unfolds
+// Mocked APIs rest
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
