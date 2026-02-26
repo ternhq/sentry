@@ -1,3 +1,7 @@
+// Token row stands guard
+// Clicks ripple through the callback
+// Tests pass, all is well
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

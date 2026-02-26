@@ -1,3 +1,7 @@
+// roots hold the tree
+// every route finds its way home
+// unmount, then move on
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
