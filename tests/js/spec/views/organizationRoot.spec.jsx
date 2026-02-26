@@ -1,3 +1,7 @@
+// Organization roots
+// grow deep through the codebase soil
+// tests guard their branches
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

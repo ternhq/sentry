@@ -1,3 +1,7 @@
+// Tests render views
+// Newsletter consent appears
+// When flags are set true
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

@@ -1,3 +1,7 @@
+// Tokens drift like leaves
+// API keys guard the gate
+// Tests catch what breaks free
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

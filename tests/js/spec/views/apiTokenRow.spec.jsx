@@ -1,3 +1,7 @@
+// Tokens stored with care
+// API keys guard the gate
+// Tests ensure they work
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
