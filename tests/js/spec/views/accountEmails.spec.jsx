@@ -1,6 +1,7 @@
 import React from 'react';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {render, screen} from 'sentry-test/reactTestingLibrary';
+import userEvent from '@testing-library/user-event';
 
 import {Client} from 'app/api';
 import AccountEmails from 'app/views/settings/account/accountEmails';
@@ -19,24 +20,26 @@ describe('AccountEmails', function () {
   });
 
   it('renders with emails', function () {
-    const wrapper = mountWithTheme(<AccountEmails />, TestStubs.routerContext());
+    const {container} = render(<AccountEmails />);
 
-    expect(wrapper).toSnapshot();
+    expect(container).toSnapshot();
   });
 
-  it('can remove an email', function () {
+  it('can remove an email', async function () {
     const mock = Client.addMockResponse({
       url: ENDPOINT,
       method: 'DELETE',
       statusCode: 200,
     });
 
-    const wrapper = mountWithTheme(<AccountEmails />, TestStubs.routerContext());
+    render(<AccountEmails />);
 
     expect(mock).not.toHaveBeenCalled();
 
-    // The first Button should be delete button for first secondary email (NOT primary)
-    wrapper.find('[data-test-id="remove"]').at(1).simulate('click');
+    // The first remove button is for the first secondary email (NOT primary)
+    // There are 2 remove buttons: one for secondary1 and one for secondary2
+    const removeButtons = screen.getAllByTestId('remove');
+    await userEvent.click(removeButtons[0]);
 
     expect(mock).toHaveBeenCalledWith(
       ENDPOINT,
@@ -49,19 +52,19 @@ describe('AccountEmails', function () {
     );
   });
 
-  it('can change a secondary email to primary an email', function () {
+  it('can change a secondary email to primary an email', async function () {
     const mock = Client.addMockResponse({
       url: ENDPOINT,
       method: 'PUT',
       statusCode: 200,
     });
 
-    const wrapper = mountWithTheme(<AccountEmails />, TestStubs.routerContext());
+    render(<AccountEmails />);
 
     expect(mock).not.toHaveBeenCalled();
 
-    // The first Button should be delete button for first secondary email (NOT primary)
-    wrapper.find('Button[children="Set as primary"]').first().simulate('click');
+    // Click the first "Set as primary" button
+    await userEvent.click(screen.getByRole('button', {name: 'Set as primary'}));
 
     expect(mock).toHaveBeenCalledWith(
       ENDPOINT,
@@ -74,18 +77,18 @@ describe('AccountEmails', function () {
     );
   });
 
-  it('can resend verification email', function () {
+  it('can resend verification email', async function () {
     const mock = Client.addMockResponse({
       url: `${ENDPOINT}confirm/`,
       method: 'POST',
       statusCode: 200,
     });
 
-    const wrapper = mountWithTheme(<AccountEmails />, TestStubs.routerContext());
+    render(<AccountEmails />);
 
     expect(mock).not.toHaveBeenCalled();
 
-    wrapper.find('Button[children="Resend verification"]').simulate('click');
+    await userEvent.click(screen.getByRole('button', {name: 'Resend verification'}));
 
     expect(mock).toHaveBeenCalledWith(
       `${ENDPOINT}confirm/`,
@@ -98,21 +101,20 @@ describe('AccountEmails', function () {
     );
   });
 
-  it('can add a secondary email', function () {
+  it('can add a secondary email', async function () {
     const mock = Client.addMockResponse({
       url: ENDPOINT,
       method: 'POST',
       statusCode: 200,
     });
-    const wrapper = mountWithTheme(<AccountEmails />, TestStubs.routerContext());
+
+    render(<AccountEmails />);
 
     expect(mock).not.toHaveBeenCalled();
 
-    wrapper
-      .find('input')
-      .first()
-      .simulate('change', {target: {value: 'test@example.com'}})
-      .simulate('blur');
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'test@example.com');
+    await userEvent.tab(); // triggers blur
 
     expect(mock).toHaveBeenCalledWith(
       ENDPOINT,

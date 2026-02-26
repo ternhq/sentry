@@ -1,6 +1,7 @@
-import React from 'react';
+import {screen, fireEvent} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 
 import {addErrorMessage} from 'app/actionCreators/indicator';
 import {trackAdhocEvent} from 'app/utils/analytics';
@@ -21,14 +22,11 @@ describe('OrganizationJoinRequest', function () {
   });
 
   it('renders', function () {
-    const wrapper = mountWithTheme(
-      <OrganizationJoinRequest params={{orgId: org.slug}} />,
-      TestStubs.routerContext()
-    );
+    renderWithTheme(<OrganizationJoinRequest params={{orgId: org.slug}} />);
 
-    expect(wrapper.find('h3').text()).toBe('Request to Join');
-    expect(wrapper.find('EmailField').exists()).toBe(true);
-    expect(wrapper.find('button[aria-label="Request to Join"]').exists()).toBe(true);
+    expect(screen.getByRole('heading', {name: 'Request to Join'})).toBeTruthy();
+    expect(screen.getByRole('textbox', {name: 'Email Address'})).toBeTruthy();
+    expect(screen.getByRole('button', {name: 'Request to Join'})).toBeTruthy();
 
     expect(trackAdhocEvent).toHaveBeenCalledWith({
       eventKey: 'join_request.viewed',
@@ -42,24 +40,21 @@ describe('OrganizationJoinRequest', function () {
       method: 'POST',
     });
 
-    const wrapper = mountWithTheme(
-      <OrganizationJoinRequest params={{orgId: org.slug}} />,
-      TestStubs.routerContext()
-    );
+    renderWithTheme(<OrganizationJoinRequest params={{orgId: org.slug}} />);
 
-    wrapper
-      .find('input[id="email"]')
-      .simulate('change', {target: {value: 'email@example.com'}});
+    fireEvent.change(screen.getByRole('textbox', {name: 'Email Address'}), {
+      target: {value: 'email@example.com'},
+    });
 
-    wrapper.find('form').simulate('submit');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Request to Join'}));
+      await tick();
+    });
+
     expect(postMock).toHaveBeenCalled();
-
-    await tick();
-    wrapper.update();
-
-    expect(wrapper.find('h3').text()).toBe('Request Sent');
-    expect(wrapper.find('EmailField').exists()).toBe(false);
-    expect(wrapper.find('button[aria-label="Request to Join"]').exists()).toBe(false);
+    expect(screen.getByRole('heading', {name: 'Request Sent'})).toBeTruthy();
+    expect(screen.queryByRole('textbox', {name: 'Email Address'})).toBeNull();
+    expect(screen.queryByRole('button', {name: 'Request to Join'})).toBeNull();
   });
 
   it('errors', async function () {
@@ -69,35 +64,29 @@ describe('OrganizationJoinRequest', function () {
       statusCode: 400,
     });
 
-    const wrapper = mountWithTheme(
-      <OrganizationJoinRequest params={{orgId: org.slug}} />,
-      TestStubs.routerContext()
-    );
+    renderWithTheme(<OrganizationJoinRequest params={{orgId: org.slug}} />);
 
-    wrapper
-      .find('input[id="email"]')
-      .simulate('change', {target: {value: 'email@example.com'}});
+    fireEvent.change(screen.getByRole('textbox', {name: 'Email Address'}), {
+      target: {value: 'email@example.com'},
+    });
 
-    wrapper.find('form').simulate('submit');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: 'Request to Join'}));
+      await tick();
+    });
+
     expect(postMock).toHaveBeenCalled();
-
-    await tick();
-    wrapper.update();
-
     expect(addErrorMessage).toHaveBeenCalled();
-    expect(wrapper.find('h3').text()).toBe('Request to Join');
-    expect(wrapper.find('EmailField').exists()).toBe(true);
-    expect(wrapper.find('button[aria-label="Request to Join"]').exists()).toBe(true);
+    expect(screen.getByRole('heading', {name: 'Request to Join'})).toBeTruthy();
+    expect(screen.getByRole('textbox', {name: 'Email Address'})).toBeTruthy();
+    expect(screen.getByRole('button', {name: 'Request to Join'})).toBeTruthy();
   });
 
   it('cancels', function () {
     const spy = jest.spyOn(window.location, 'assign').mockImplementation(() => {});
-    const wrapper = mountWithTheme(
-      <OrganizationJoinRequest params={{orgId: org.slug}} />,
-      TestStubs.routerContext()
-    );
+    renderWithTheme(<OrganizationJoinRequest params={{orgId: org.slug}} />);
 
-    wrapper.find('button[aria-label="Cancel"]').simulate('click');
+    fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
     expect(spy).toHaveBeenCalledWith(`/auth/login/${org.slug}/`);
   });
 });

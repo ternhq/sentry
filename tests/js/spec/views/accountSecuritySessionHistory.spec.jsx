@@ -1,49 +1,65 @@
-import React from 'react';
+import {screen} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 
-import {Client} from 'app/api';
 import SessionHistory from 'app/views/settings/account/accountSecurity/sessionHistory';
 
-const ENDPOINT = '/users/me/ips/';
-const ORG_ENDPOINT = '/organizations/';
+// Mock ListLink to avoid router context issues
+jest.mock('app/components/links/listLink', () => {
+  return function MockListLink({children}) {
+    return <a href="#">{children}</a>;
+  };
+});
+
+const mockSessionApiResponse = [
+  {
+    countryCode: null,
+    regionCode: null,
+    lastSeen: '2018-09-07T17:24:36.590Z',
+    ipAddress: '127.0.0.1',
+    id: '1',
+    firstSeen: '2018-09-07T06:17:26.714Z',
+  },
+  {
+    countryCode: null,
+    regionCode: null,
+    lastSeen: '2018-09-08T17:26:13.000Z',
+    ipAddress: '192.168.0.1',
+    id: '2',
+    firstSeen: '2018-09-08T14:12:16.000Z',
+  },
+];
 
 describe('AccountSecuritySessionHistory', function () {
   beforeEach(function () {
-    Client.clearMockResponses();
-    Client.addMockResponse({
-      url: ORG_ENDPOINT,
-      body: TestStubs.Organizations(),
+    MockApiClient.clearMockResponses();
+    MockApiClient.addMockResponse({
+      url: '/users/me/ips/',
+      body: mockSessionApiResponse,
     });
   });
 
-  it('renders an ip address', async function () {
-    Client.addMockResponse({
-      url: ENDPOINT,
-      body: [
-        {
-          countryCode: null,
-          regionCode: null,
-          lastSeen: '2018-09-07T18:24:29.401Z',
-          ipAddress: '127.0.0.1',
-          id: '1',
-          firstSeen: '2018-09-07T17:59:14.642Z',
-        },
-        {
-          countryCode: 'US',
-          regionCode: 'CA',
-          lastSeen: '2018-09-07T18:17:05.087Z',
-          ipAddress: '192.168.0.1',
-          id: '3',
-          firstSeen: '2018-09-07T18:17:05.087Z',
-        },
-      ],
-    });
+  it('renders ip addresses', async function () {
+    const params = {
+      orgId: 'org-slug',
+    };
 
-    const wrapper = mountWithTheme(<SessionHistory />, TestStubs.routerContext());
+    renderWithTheme(
+      <SessionHistory
+        location={TestStubs.location()}
+        routes={[]}
+        params={params}
+        router={TestStubs.router()}
+      />,
+      TestStubs.routerContext()
+    );
 
-    wrapper.update();
-    await tick();
-    expect(wrapper.find('SessionRow')).toHaveLength(2);
+    // Wait for component to load (async API call)
+    await act(() => tick());
+
+    // Verify IP addresses are displayed (getByText throws if not found)
+    screen.getByText('127.0.0.1');
+    screen.getByText('192.168.0.1');
   });
 });

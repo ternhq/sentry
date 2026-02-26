@@ -1,6 +1,9 @@
 import React from 'react';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {screen} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
+
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 
 import AccountDetails from 'app/views/settings/account/accountDetails';
 
@@ -21,54 +24,65 @@ describe('AccountDetails', function () {
     mockUserDetails();
   });
 
-  it('renders', function () {
-    const wrapper = mountWithTheme(
-      <AccountDetails location={{}} />,
-      TestStubs.routerContext()
+  it('renders', async function () {
+    renderWithTheme(<AccountDetails location={{}} />, TestStubs.routerContext());
+
+    // Wait for async data to load
+    await act(() => tick());
+
+    // Name input field (accessible name includes help text)
+    expect(screen.getByRole('textbox', {name: /Name/})).toBeTruthy();
+
+    // 4 SelectControls (react-select inputs don't have accessible names but there are 4 of them)
+    // Theme, Stack Trace Order, Language, Timezone
+    const selectInputs = screen.getAllByRole('textbox').filter(el => 
+      el.id && el.id.startsWith('react-select-')
     );
+    expect(selectInputs).toHaveLength(4);
 
-    expect(wrapper.find('input[name="name"]')).toHaveLength(1);
+    // Boolean field (24-hour clock checkbox)
+    expect(screen.getByRole('checkbox', {name: 'Use a 24-hour clock'})).toBeTruthy();
 
-    // Stacktrace order, language, timezone, theme
-    expect(wrapper.find('SelectControl')).toHaveLength(4);
-
-    expect(wrapper.find('BooleanField')).toHaveLength(1);
-    expect(wrapper.find('RadioGroup')).toHaveLength(1);
+    // RadioGroup for avatar
+    expect(screen.getByRole('radiogroup')).toBeTruthy();
   });
 
-  it('has username field if it is different than email', function () {
+  it('has username field if it is different than email', async function () {
     mockUserDetails({username: 'different@example.com'});
-    const wrapper = mountWithTheme(
-      <AccountDetails location={{}} />,
-      TestStubs.routerContext()
-    );
+    renderWithTheme(<AccountDetails location={{}} />, TestStubs.routerContext());
 
-    expect(wrapper.find('input[name="username"]')).toHaveLength(1);
-    expect(wrapper.find('input[name="username"]').prop('disabled')).toBe(false);
+    // Wait for async data to load
+    await act(() => tick());
+
+    const usernameField = screen.getByRole('textbox', {name: /Username/});
+    expect(usernameField).toBeTruthy();
+    expect(usernameField.disabled).toBe(false);
   });
 
   describe('Managed User', function () {
-    it('does not have password fields', function () {
+    it('does not have password fields', async function () {
       mockUserDetails({isManaged: true});
-      const wrapper = mountWithTheme(
-        <AccountDetails location={{}} />,
-        TestStubs.routerContext()
-      );
+      renderWithTheme(<AccountDetails location={{}} />, TestStubs.routerContext());
 
-      expect(wrapper.find('input[name="name"]')).toHaveLength(1);
-      expect(wrapper.find('input[name="password"]')).toHaveLength(0);
-      expect(wrapper.find('input[name="passwordVerify"]')).toHaveLength(0);
+      // Wait for async data to load
+      await act(() => tick());
+
+      expect(screen.getByRole('textbox', {name: /Name/})).toBeTruthy();
+
+      // Password fields should not be present for managed users
+      expect(screen.queryByLabelText(/password/i)).toBeNull();
     });
 
-    it('has disabled username field if it is different than email', function () {
+    it('has disabled username field if it is different than email', async function () {
       mockUserDetails({isManaged: true, username: 'different@example.com'});
-      const wrapper = mountWithTheme(
-        <AccountDetails location={{}} />,
-        TestStubs.routerContext()
-      );
+      renderWithTheme(<AccountDetails location={{}} />, TestStubs.routerContext());
 
-      expect(wrapper.find('input[name="username"]')).toHaveLength(1);
-      expect(wrapper.find('input[name="username"]').prop('disabled')).toBe(true);
+      // Wait for async data to load
+      await act(() => tick());
+
+      const usernameField = screen.getByRole('textbox', {name: /Username/});
+      expect(usernameField).toBeTruthy();
+      expect(usernameField.disabled).toBe(true);
     });
   });
 });

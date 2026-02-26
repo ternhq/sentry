@@ -1,8 +1,9 @@
-import React from 'react';
+import {fireEvent, screen} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
-import {mountGlobalModal} from 'sentry-test/modal';
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 
+import GlobalModal from 'app/components/globalModal';
 import AccountClose from 'app/views/settings/account/accountClose';
 
 describe('AccountClose', function () {
@@ -34,32 +35,46 @@ describe('AccountClose', function () {
   });
 
   it('lists all orgs user is an owner of', async function () {
-    const wrapper = mountWithTheme(<AccountClose />, TestStubs.routerContext());
+    renderWithTheme(<AccountClose />, TestStubs.routerContext());
 
-    // Input for single owner org
-    expect(wrapper.find('input').first().prop('checked')).toBe(true);
-    expect(wrapper.find('input').first().prop('disabled')).toBe(true);
+    // Render global modal for confirm dialog
+    renderWithTheme(<GlobalModal />);
 
-    // Input for non-single-owner org
-    expect(wrapper.find('input').at(1).prop('checked')).toBe(false);
-    expect(wrapper.find('input').at(1).prop('disabled')).toBe(false);
+    // Wait for orgs to load
+    await act(() => tick());
+
+    const checkboxes = screen.getAllByRole('checkbox');
+
+    // Input for single owner org - should be checked and disabled
+    expect(checkboxes[0].checked).toBe(true);
+    expect(checkboxes[0].disabled).toBe(true);
+
+    // Input for non-single-owner org - should be unchecked and enabled
+    expect(checkboxes[1].checked).toBe(false);
+    expect(checkboxes[1].disabled).toBe(false);
 
     // Can check 2nd org
-    wrapper
-      .find('input')
-      .at(1)
-      .simulate('change', {target: {checked: true}});
+    await act(async () => {
+      fireEvent.click(checkboxes[1]);
+    });
 
-    wrapper.update();
+    expect(checkboxes[1].checked).toBe(true);
 
-    expect(wrapper.find('input').at(1).prop('checked')).toBe(true);
+    // Delete - click the "Close Account" button to open confirm dialog
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: /close account/i}));
+    });
 
-    // Delete
-    wrapper.find('Confirm Button').simulate('click');
+    // Wait for modal to appear
+    await act(() => tick());
 
-    // First button is cancel, target Button at index 2
-    const modal = await mountGlobalModal();
-    modal.find('Button').at(1).simulate('click');
+    // Click Confirm button in modal
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: /confirm/i}));
+    });
+
+    // Wait for delete request to be made
+    await act(() => tick());
 
     expect(deleteMock).toHaveBeenCalledWith(
       '/users/me/',

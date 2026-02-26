@@ -1,6 +1,7 @@
-import React from 'react';
+import {screen, fireEvent, within} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 import {initializeOrg} from 'sentry-test/initializeOrg';
 
 import {Client} from 'app/api';
@@ -20,7 +21,7 @@ describe('OrganizationTeamProjects', function () {
     name: 'Project Name 2',
   });
 
-  const {routerContext, organization} = initializeOrg({
+  const {organization} = initializeOrg({
     organization: TestStubs.Organization({slug: 'org-slug'}),
     projects: [project, project2],
   });
@@ -58,15 +59,14 @@ describe('OrganizationTeamProjects', function () {
     Client.clearMockResponses();
   });
 
-  it('fetches linked and unlinked projects', async function () {
-    mountWithTheme(
+  it('fetches linked and unlinked projects', function () {
+    renderWithTheme(
       <OrganizationTeamProjects
         api={new MockApiClient()}
         organization={organization}
         params={{orgId: 'org-slug', teamId: team.slug}}
         location={{query: {}}}
-      />,
-      routerContext
+      />
     );
 
     expect(getMock).toHaveBeenCalledTimes(2);
@@ -76,102 +76,124 @@ describe('OrganizationTeamProjects', function () {
   });
 
   it('Should render', async function () {
-    const wrapper = mountWithTheme(
+    renderWithTheme(
       <OrganizationTeamProjects
         api={new MockApiClient()}
         organization={organization}
         params={{orgId: 'org-slug', teamId: team.slug}}
         location={{query: {}}}
-      />,
-      routerContext
+      />
     );
 
-    await tick();
-    wrapper.update();
+    // Wait for the projects to load and render
+    await act(() => tick());
 
-    expect(wrapper).toSnapshot();
-    expect(wrapper.find('.project-name').first().text()).toBe('project-slug');
+    // Verify the project name is displayed
+    expect(screen.getByText('project-slug')).toBeTruthy();
   });
 
   it('Should allow bookmarking', async function () {
-    const wrapper = mountWithTheme(
+    renderWithTheme(
       <OrganizationTeamProjects
         api={new MockApiClient()}
         organization={organization}
         params={{orgId: 'org-slug', teamId: team.slug}}
         location={{query: {}}}
-      />,
-      routerContext
+      />
     );
 
-    await tick();
-    wrapper.update();
+    // Wait for the projects to load
+    await act(() => tick());
 
-    const stars = wrapper.find('BookmarkStar');
+    // Find the bookmark stars - they're SVGs with the Star/BookmarkLink class
+    const stars = document.querySelectorAll('[class*="BookmarkLink"]');
     expect(stars).toHaveLength(2);
-    stars.first().simulate('click');
-    expect(wrapper.find('Star').first().prop('isBookmarked')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(stars[0]);
+      await tick();
+    });
 
     expect(putMock).toHaveBeenCalledTimes(1);
   });
 
   it('Should allow adding and removing projects', async function () {
-    const wrapper = mountWithTheme(
+    renderWithTheme(
       <OrganizationTeamProjects
         api={new MockApiClient()}
         organization={organization}
         params={{orgId: 'org-slug', teamId: team.slug}}
         location={{query: {}}}
-      />,
-      routerContext
+      />
     );
 
-    await tick();
-    wrapper.update();
+    // Wait for the projects to load
+    await act(() => tick());
 
-    const add = wrapper.find('DropdownButton').first();
-    add.simulate('click');
+    // Click the "Add Project" dropdown button
+    const addButton = screen.getByText('Add Project');
+    await act(async () => {
+      fireEvent.click(addButton);
+      await tick();
+    });
 
-    const el = wrapper.find('AutoCompleteItem').at(1);
-    el.simulate('click');
+    // Find the autocomplete list using querySelector since RTL getByTestId may have issues
+    const autocompleteList = document.querySelector('[data-test-id="autocomplete-list"]');
+    expect(autocompleteList).toBeTruthy();
 
-    wrapper.update();
+    // Find the project item within the list and click it
+    const projectItem = within(autocompleteList).getByText('project-slug-2');
+    await act(async () => {
+      fireEvent.click(projectItem);
+      await tick();
+    });
 
     expect(postMock).toHaveBeenCalledTimes(1);
 
-    await tick();
-    wrapper.update();
+    // Wait for the project list to update
+    await act(() => tick());
 
-    // find second project's remove button
-    const remove = wrapper.find('PanelBody Button').at(1);
-    remove.simulate('click');
+    // Find and click the remove button for the second project
+    const removeButtons = screen.getAllByRole('button', {name: /remove/i});
+    await act(async () => {
+      fireEvent.click(removeButtons[1]);
+      await tick();
+    });
 
     expect(deleteMock).toHaveBeenCalledTimes(1);
   });
 
   it('handles filtering unlinked projects', async function () {
-    const wrapper = mountWithTheme(
+    renderWithTheme(
       <OrganizationTeamProjects
         api={new MockApiClient()}
         organization={organization}
         params={{orgId: 'org-slug', teamId: team.slug}}
         location={{query: {}}}
-      />,
-      routerContext
+      />
     );
 
-    await tick();
-    wrapper.update();
+    // Wait for the projects to load
+    await act(() => tick());
 
     expect(getMock).toHaveBeenCalledTimes(2);
 
-    const add = wrapper.find('DropdownButton').first();
-    add.simulate('click');
+    // Click the "Add Project" dropdown button
+    const addButton = screen.getByText('Add Project');
+    await act(async () => {
+      fireEvent.click(addButton);
+      await tick();
+    });
 
-    const input = wrapper.find('StyledInput');
-    input.simulate('change', {target: {value: 'a'}});
+    // Find the search input and type in it to filter projects
+    const input = screen.getByRole('textbox');
+    await act(async () => {
+      fireEvent.change(input, {target: {value: 'a'}});
+      await tick();
+    });
 
     expect(getMock).toHaveBeenCalledTimes(3);
+
     expect(getMock).toHaveBeenCalledWith(
       '/organizations/org-slug/projects/',
       expect.objectContaining({

@@ -1,31 +1,35 @@
-import React from 'react';
+import {fireEvent, screen} from '@testing-library/react';
+import {act} from 'react-dom/test-utils';
 
-import {mountWithTheme} from 'sentry-test/enzyme';
+import {renderWithTheme} from 'sentry-test/reactTestingLibrary';
 
-import {Client} from 'app/api';
 import AccountIdentities from 'app/views/settings/account/accountIdentities';
 
 const ENDPOINT = '/users/me/social-identities/';
 
 describe('AccountIdentities', function () {
   beforeEach(function () {
-    Client.clearMockResponses();
+    MockApiClient.clearMockResponses();
   });
 
-  it('renders empty', function () {
-    Client.addMockResponse({
+  it('renders empty', async function () {
+    MockApiClient.addMockResponse({
       url: ENDPOINT,
       method: 'GET',
       body: [],
     });
 
-    const wrapper = mountWithTheme(<AccountIdentities />, TestStubs.routerContext());
+    renderWithTheme(<AccountIdentities />, TestStubs.routerContext());
 
-    expect(wrapper).toSnapshot();
+    // Wait for component to load
+    await act(() => tick());
+
+    // Verify empty message is displayed (getByText throws if not found)
+    screen.getByText('There are no identities associated with this account');
   });
 
-  it('renders list', function () {
-    Client.addMockResponse({
+  it('renders list', async function () {
+    MockApiClient.addMockResponse({
       url: ENDPOINT,
       method: 'GET',
       body: [
@@ -37,12 +41,20 @@ describe('AccountIdentities', function () {
       ],
     });
 
-    const wrapper = mountWithTheme(<AccountIdentities />, TestStubs.routerContext());
-    expect(wrapper).toSnapshot();
+    renderWithTheme(<AccountIdentities />, TestStubs.routerContext());
+
+    // Wait for component to load
+    await act(() => tick());
+
+    // Verify GitHub identity is displayed (getByText throws if not found)
+    screen.getByText('GitHub');
+
+    // Verify disconnect button is present
+    screen.getByRole('button', {name: /disconnect/i});
   });
 
-  it('disconnects identity', function () {
-    Client.addMockResponse({
+  it('disconnects identity', async function () {
+    MockApiClient.addMockResponse({
       url: ENDPOINT,
       method: 'GET',
       body: [
@@ -54,18 +66,24 @@ describe('AccountIdentities', function () {
       ],
     });
 
-    const wrapper = mountWithTheme(<AccountIdentities />, TestStubs.routerContext());
+    renderWithTheme(<AccountIdentities />, TestStubs.routerContext());
+
+    // Wait for component to load
+    await act(() => tick());
 
     const disconnectRequest = {
       url: `${ENDPOINT}1/`,
       method: 'DELETE',
     };
 
-    const mock = Client.addMockResponse(disconnectRequest);
+    const mock = MockApiClient.addMockResponse(disconnectRequest);
 
     expect(mock).not.toHaveBeenCalled();
 
-    wrapper.find('Button').first().simulate('click');
+    // Click the disconnect button
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', {name: /disconnect/i}));
+    });
 
     expect(mock).toHaveBeenCalledTimes(1);
     expect(mock).toHaveBeenCalledWith(
