@@ -1,3 +1,7 @@
+// Tests bloom in spring
+// Newsletter consent unfolds
+// Components render
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

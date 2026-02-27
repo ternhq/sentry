@@ -1,3 +1,7 @@
+// Tests for the root
+// Organization mounts and unmounts
+// Routes remembered well
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
