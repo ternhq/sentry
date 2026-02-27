@@ -1,3 +1,7 @@
+// Tokens fade like leaves
+// Authentication's brief dance
+// Tests guard the silence
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

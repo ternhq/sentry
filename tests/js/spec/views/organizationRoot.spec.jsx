@@ -1,3 +1,7 @@
+// Roots grow deep below
+// Organization takes hold
+// Tests bloom in the code
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

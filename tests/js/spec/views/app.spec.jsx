@@ -1,3 +1,7 @@
+// Tests render here
+// Newsletter consent awaits
+// Flags determine fate
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

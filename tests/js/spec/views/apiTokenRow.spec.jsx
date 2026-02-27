@@ -1,3 +1,7 @@
+// Tokens in a row
+// Testing clicks and renders
+// API secrets
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
