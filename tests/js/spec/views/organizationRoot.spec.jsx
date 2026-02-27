@@ -1,3 +1,7 @@
+// Tests bloom and fade
+// Like cherry blossoms in spring
+// Code roots remain strong
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
