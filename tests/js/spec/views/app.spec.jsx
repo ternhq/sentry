@@ -1,3 +1,7 @@
+// App renders whole world
+// Newsletter waits for consent
+// Tests guard the pathway
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

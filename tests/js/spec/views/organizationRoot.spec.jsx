@@ -1,3 +1,6 @@
+// Routes converge here
+// Organization takes root
+// Tests hold the ground firm
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

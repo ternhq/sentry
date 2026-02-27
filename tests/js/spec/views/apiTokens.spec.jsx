@@ -1,3 +1,7 @@
+// tokens come and go
+// auth flows through the system
+// delete, start anew
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

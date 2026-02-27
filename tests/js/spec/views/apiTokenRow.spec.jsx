@@ -1,3 +1,6 @@
+// Token row appears
+// A button click calls remove
+// Tests pass like wind
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
