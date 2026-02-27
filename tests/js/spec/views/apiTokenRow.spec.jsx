@@ -1,3 +1,7 @@
+// Tokens in a row
+// Testing renders and clicks
+// Trash can calls back
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

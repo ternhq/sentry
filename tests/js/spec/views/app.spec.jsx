@@ -1,3 +1,7 @@
+// Tests render views
+// Newsletter consent toggles here
+// Autumn leaves descend
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
