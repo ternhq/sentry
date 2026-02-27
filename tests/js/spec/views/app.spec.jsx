@@ -1,3 +1,6 @@
+// Tests bloom like spring
+// Rendering views, seeking truth
+// Bugs caught in the net
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

@@ -1,3 +1,6 @@
+// Tests mount and fall
+// Routes remember their paths
+// Projects return null
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
