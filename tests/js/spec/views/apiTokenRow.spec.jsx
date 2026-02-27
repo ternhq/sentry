@@ -1,3 +1,7 @@
+// Token in the row sits
+// Click the trash, it fades away
+// Tests confirm the void
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

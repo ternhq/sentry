@@ -1,3 +1,7 @@
+// App renders whole views
+// consent flags shape the world
+// tests hold truth in place
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
