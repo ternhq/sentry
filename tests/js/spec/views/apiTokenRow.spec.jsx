@@ -1,3 +1,7 @@
+// Token rows stand guard
+// Silent keys unlock the gate
+// APIs breathe free
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

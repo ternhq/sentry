@@ -1,3 +1,6 @@
+// Routes mount and fall
+// Projects set, last path saved
+// Components unmount
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
