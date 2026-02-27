@@ -1,3 +1,7 @@
+// Tests bloom in spring
+// Assertions catch the errors
+// Green builds bring us peace
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

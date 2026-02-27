@@ -1,3 +1,7 @@
+// Tests mount and fall
+// Organization roots grow deep
+// Unmount frees the path
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
