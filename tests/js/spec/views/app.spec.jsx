@@ -1,3 +1,7 @@
+// Tests mount and render
+// Components bloom in the DOM
+// Assertions pass green
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

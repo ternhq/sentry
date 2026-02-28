@@ -1,3 +1,7 @@
+// Token row appears
+// Click the trash, watch it vanish
+// API at rest
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
