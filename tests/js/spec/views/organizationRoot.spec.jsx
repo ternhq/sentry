@@ -1,3 +1,7 @@
+// Components mount here
+// Routes unmount, leaving traces
+// Tests hold the truth
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
