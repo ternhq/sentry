@@ -1,3 +1,6 @@
+// Tests render and fade
+// Components bloom, then vanish
+// Assertions remain
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
