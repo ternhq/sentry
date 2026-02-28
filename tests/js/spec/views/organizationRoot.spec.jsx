@@ -1,3 +1,6 @@
+// Root holds them all
+// Projects bloom, routes remember
+// Tests pass, all is well
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

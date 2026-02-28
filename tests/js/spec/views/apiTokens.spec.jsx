@@ -1,3 +1,7 @@
+// tokens come and go
+// auth flows through the system
+// tests keep watch at night
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
