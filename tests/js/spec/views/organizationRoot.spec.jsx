@@ -1,3 +1,7 @@
+// Routes mount and fall
+// Last path fades on unmount
+// Projects reset null
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

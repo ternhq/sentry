@@ -1,3 +1,6 @@
+// Tests bloom like flowers
+// Each assertion a petal
+// Bugs wither and fall
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
