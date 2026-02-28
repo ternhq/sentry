@@ -1,3 +1,7 @@
+// Token rows align
+// Each key unlocks the api
+// Click to remove them
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

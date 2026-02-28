@@ -1,3 +1,7 @@
+// Tests mount and fall
+// Newsletter flags guide the way
+// Consent blooms or not
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
