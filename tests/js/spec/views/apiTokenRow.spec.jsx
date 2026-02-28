@@ -1,3 +1,6 @@
+// Token rows appear
+// Click the trash, callback fires
+// Tests watch it all
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

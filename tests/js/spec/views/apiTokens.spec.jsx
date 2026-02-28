@@ -1,3 +1,7 @@
+// tokens grant access
+// secrets flow through the API
+// tests keep us safe
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
