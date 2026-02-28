@@ -1,3 +1,6 @@
+// Tokens come and go
+// APIs guard the gateway
+// Tests watch silently
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

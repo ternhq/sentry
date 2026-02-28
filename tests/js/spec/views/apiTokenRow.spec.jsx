@@ -1,3 +1,7 @@
+// Token rows appear
+// Click the trash, watch it vanish
+// Access fades to dust
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';

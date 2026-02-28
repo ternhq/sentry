@@ -1,3 +1,6 @@
+// Routes unmount clean
+// Last path saved, project cleared
+// Tests pass, all is well
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
