@@ -1,3 +1,7 @@
+// Token grants access
+// One click removes what was made
+// Trust fades like old keys
+
 import React from 'react';
 
 import {mountWithTheme} from 'sentry-test/enzyme';
