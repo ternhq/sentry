@@ -5,6 +5,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any, TypedDict
 
+from asgiref.sync import sync_to_async
 from django.db.models import F, Q
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
@@ -118,7 +119,9 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
         },
         examples=ReleaseThresholdExamples.THRESHOLD_STATUS_RESPONSE,
     )
-    def get(self, request: Request, organization: Organization | RpcOrganization) -> HttpResponse:
+    async def get(
+        self, request: Request, organization: Organization | RpcOrganization
+    ) -> HttpResponse:
         r"""
         **`[WARNING]`**: This API is an experimental Alpha feature and is subject to change!
 
@@ -146,7 +149,7 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
         project_slug_list = serializer.validated_data.get("projectSlug")
         releases_list = serializer.validated_data.get("release")  # list of release versions
         try:
-            filter_params = self.get_filter_params(
+            filter_params = await sync_to_async(self.get_filter_params)(
                 request, organization, date_filter_optional=True, project_slugs=project_slug_list
             )
         except NoProjects:
@@ -193,14 +196,15 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
             .distinct()
         )
         # prefetching the release_thresholds via the projects model
-        queryset.prefetch_related("projects__release_thresholds__environment")
-        queryset.prefetch_related("releaseprojectenvironment_set")
-        queryset.prefetch_related("deploy_set")
+        queryset = queryset.prefetch_related("projects__release_thresholds__environment")
+        queryset = queryset.prefetch_related("releaseprojectenvironment_set")
+        queryset = queryset.prefetch_related("deploy_set")
 
+        release_count = await queryset.acount()
         logger.info(
             "Fetched releases",
             extra={
-                "results": len(queryset),
+                "results": release_count,
                 "project_slugs": project_slug_list,
                 "releases": releases_list,
                 "environments": environments_list,
@@ -209,101 +213,125 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
 
         # ========================================================================
         # Step 3: flatten thresholds and compile projects/release-thresholds by type
+        #
+        # This section heavily uses prefetched relations and serialize() which
+        # both do synchronous ORM access, so we wrap the entire block.
         # ========================================================================
-        thresholds_by_type: defaultdict[int, dict[str, list[Any]]] = defaultdict()
-        query_windows_by_type: defaultdict[int, dict[str, datetime]] = defaultdict()
-        for release in queryset:
-            # TODO:
-            # We should update release model to preserve threshold states.
-            # if release.failed_thresholds/passed_thresholds exists - then skip calculating and just return thresholds
-            project_list = [p for p in release.projects.all() if p.id in validated_project_ids]
-
-            for project in project_list:
-                thresholds_list: list[ReleaseThreshold] = [
-                    t
-                    for t in project.release_thresholds.all()
-                    if (
-                        environments_list
-                        and t.environment
-                        and t.environment.name in environments_list
-                    )
-                    or (not environments_list)
+        def _build_thresholds_by_type(
+            releases: list[Release],
+        ) -> tuple[
+            defaultdict[int, dict[str, list[Any]]], defaultdict[int, dict[str, datetime]]
+        ]:
+            thresholds_by_type: defaultdict[int, dict[str, list[Any]]] = defaultdict()
+            query_windows_by_type: defaultdict[int, dict[str, datetime]] = defaultdict()
+            for release in releases:
+                # TODO:
+                # We should update release model to preserve threshold states.
+                # if release.failed_thresholds/passed_thresholds exists - then skip calculating and just return thresholds
+                project_list = [
+                    p for p in release.projects.all() if p.id in validated_project_ids
                 ]
 
-                for threshold in thresholds_list:
-                    if threshold.threshold_type not in thresholds_by_type:
-                        thresholds_by_type[threshold.threshold_type] = {
-                            "project_ids": [],
-                            "releases": [],
-                            "thresholds": [],
-                        }
-                    thresholds_by_type[threshold.threshold_type]["project_ids"].append(project.id)
-                    thresholds_by_type[threshold.threshold_type]["releases"].append(release.version)
-                    if threshold.threshold_type not in query_windows_by_type:
-                        query_windows_by_type[threshold.threshold_type] = {
-                            "start": datetime.now(tz=timezone.utc),
-                            "end": datetime.now(tz=timezone.utc),
-                        }
-
-                    latest_deploy: Deploy | None = None
-                    if threshold.environment:
-                        # NOTE: if a threshold has no environment set, we monitor from start of the release creation
-                        # If a deploy does not exist for the thresholds environment, we monitor from start of release creation
-                        # ReleaseProjectEnvironment model
-                        rpe_entry: ReleaseProjectEnvironment | None = next(
-                            (
-                                rpe
-                                for rpe in release.releaseprojectenvironment_set.all()
-                                if rpe.environment == threshold.environment
-                                and rpe.project == project
-                            ),
-                            None,
+                for project in project_list:
+                    thresholds_list: list[ReleaseThreshold] = [
+                        t
+                        for t in project.release_thresholds.all()
+                        if (
+                            environments_list
+                            and t.environment
+                            and t.environment.name in environments_list
                         )
-                        if rpe_entry:
-                            last_deploy_id = rpe_entry.last_deploy_id
-                            latest_deploy = next(
+                        or (not environments_list)
+                    ]
+
+                    for threshold in thresholds_list:
+                        if threshold.threshold_type not in thresholds_by_type:
+                            thresholds_by_type[threshold.threshold_type] = {
+                                "project_ids": [],
+                                "releases": [],
+                                "thresholds": [],
+                            }
+                        thresholds_by_type[threshold.threshold_type]["project_ids"].append(
+                            project.id
+                        )
+                        thresholds_by_type[threshold.threshold_type]["releases"].append(
+                            release.version
+                        )
+                        if threshold.threshold_type not in query_windows_by_type:
+                            query_windows_by_type[threshold.threshold_type] = {
+                                "start": datetime.now(tz=timezone.utc),
+                                "end": datetime.now(tz=timezone.utc),
+                            }
+
+                        latest_deploy: Deploy | None = None
+                        if threshold.environment:
+                            # NOTE: if a threshold has no environment set, we monitor from start of the release creation
+                            # If a deploy does not exist for the thresholds environment, we monitor from start of release creation
+                            # ReleaseProjectEnvironment model
+                            rpe_entry: ReleaseProjectEnvironment | None = next(
                                 (
-                                    deploy
-                                    for deploy in release.deploy_set.all()
-                                    if deploy.id == last_deploy_id
+                                    rpe
+                                    for rpe in release.releaseprojectenvironment_set.all()
+                                    if rpe.environment == threshold.environment
+                                    and rpe.project == project
                                 ),
                                 None,
                             )
+                            if rpe_entry:
+                                last_deploy_id = rpe_entry.last_deploy_id
+                                latest_deploy = next(
+                                    (
+                                        deploy
+                                        for deploy in release.deploy_set.all()
+                                        if deploy.id == last_deploy_id
+                                    ),
+                                    None,
+                                )
 
-                    # NOTE: query window starts at the earliest release up until the latest threshold window
-                    if latest_deploy:
-                        threshold_start = latest_deploy.date_finished
-                    else:
-                        threshold_start = release.date
+                        # NOTE: query window starts at the earliest release up until the latest threshold window
+                        if latest_deploy:
+                            threshold_start = latest_deploy.date_finished
+                        else:
+                            threshold_start = release.date
 
-                    query_windows_by_type[threshold.threshold_type]["start"] = min(
-                        threshold_start, query_windows_by_type[threshold.threshold_type]["start"]
-                    )
-                    query_windows_by_type[threshold.threshold_type]["end"] = max(
-                        threshold_start + timedelta(seconds=threshold.window_in_seconds),
-                        query_windows_by_type[threshold.threshold_type]["end"],
-                    )
-                    # NOTE: enriched threshold is SERIALIZED
-                    # meaning project and environment models are dictionaries
-                    enriched_threshold: EnrichedThreshold = serialize(threshold)
-                    # NOTE: start/end for a threshold are different than start/end for querying data
-                    enriched_threshold.update(
-                        {
-                            "key": self.construct_threshold_key(release=release, project=project),
-                            "start": threshold_start,
-                            "end": threshold_start
-                            + timedelta(
-                                seconds=threshold.window_in_seconds
-                            ),  # start + threshold.window
-                            "release": release.version,
-                            "project_slug": project.slug,
-                            "project_id": project.id,
-                            "is_healthy": False,
-                        }
-                    )
-                    thresholds_by_type[threshold.threshold_type]["thresholds"].append(
-                        enriched_threshold
-                    )
+                        query_windows_by_type[threshold.threshold_type]["start"] = min(
+                            threshold_start,
+                            query_windows_by_type[threshold.threshold_type]["start"],
+                        )
+                        query_windows_by_type[threshold.threshold_type]["end"] = max(
+                            threshold_start + timedelta(seconds=threshold.window_in_seconds),
+                            query_windows_by_type[threshold.threshold_type]["end"],
+                        )
+                        # NOTE: enriched threshold is SERIALIZED
+                        # meaning project and environment models are dictionaries
+                        enriched_threshold: EnrichedThreshold = serialize(threshold)
+                        # NOTE: start/end for a threshold are different than start/end for querying data
+                        enriched_threshold.update(
+                            {
+                                "key": self.construct_threshold_key(
+                                    release=release, project=project
+                                ),
+                                "start": threshold_start,
+                                "end": threshold_start
+                                + timedelta(
+                                    seconds=threshold.window_in_seconds
+                                ),  # start + threshold.window
+                                "release": release.version,
+                                "project_slug": project.slug,
+                                "project_id": project.id,
+                                "is_healthy": False,
+                            }
+                        )
+                        thresholds_by_type[threshold.threshold_type]["thresholds"].append(
+                            enriched_threshold
+                        )
+            return thresholds_by_type, query_windows_by_type
+
+        # Evaluate queryset and build thresholds in sync context (prefetch + serialize)
+        releases = await sync_to_async(list)(queryset)
+        thresholds_by_type, query_windows_by_type = await sync_to_async(
+            _build_thresholds_by_type
+        )(releases)
 
         # ========================================================================
         # Step 4: Determine threshold status per threshold type and return results
@@ -326,7 +354,9 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
 
                 TODO: If too many results, then throw an error and request user to narrow their search window
                 """
-                error_counts = get_errors_counts_timeseries_by_project_and_release(
+                error_counts = await sync_to_async(
+                    get_errors_counts_timeseries_by_project_and_release
+                )(
                     end=query_window["end"],
                     environments_list=environments_list,
                     organization_id=organization.id,
@@ -356,7 +386,7 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
                 """
                 Query new issue counts for all projects with a new_issue_count threshold in desired releases
                 """
-                new_issue_counts = get_new_issue_counts(
+                new_issue_counts = await sync_to_async(get_new_issue_counts)(
                     organization_id=organization.id,
                     thresholds=category_thresholds,
                 )
@@ -402,7 +432,7 @@ class ReleaseThresholdStatusIndexEndpoint(OrganizationReleasesBaseEndpoint):
                 query_window = query_windows_by_type[threshold_type]
                 sessions_data: SessionsQueryResult | None = None
                 try:
-                    sessions_data = fetch_sessions_data(
+                    sessions_data = await sync_to_async(fetch_sessions_data)(
                         end=query_window["end"],
                         request=request,
                         organization=organization,
